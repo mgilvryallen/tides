@@ -840,7 +840,7 @@
         function regionFor(st) {
             const lat = st.lat, lng = st.lng, s = st.state || '';
             if (lat === null || !isFinite(lat)) return 'pnw';
-            if (s === 'HI') return 'hawaii';
+            if (s === 'HI' || (lat > 18 && lat < 23 && lng > -161 && lng < -154)) return 'hawaii';
             if (s === 'AK' || lat > 54) return 'alaska';
             if (lng > 0 || lng < -150) return 'islands';
             if (s === 'PR' || s === 'VI' || (lat < 20 && lng > -70)) return 'caribbean';
