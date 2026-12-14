@@ -3,12 +3,13 @@
   <rect x="4" y="4" width="56" height="56" rx="11" fill="none" stroke="#4a3f2f" stroke-width="1.6"/>
   <rect x="7.5" y="7.5" width="49" height="49" rx="8" fill="none" stroke="#8b7759" stroke-width="0.9"/>
   <g fill="#3d5a42"><circle cx="12.6" cy="12.6" r="1.4"/><circle cx="51.4" cy="12.6" r="1.4"/><circle cx="12.6" cy="51.4" r="1.4"/><circle cx="51.4" cy="51.4" r="1.4"/></g>
-  <defs><clipPath id="g"><path d="M20 15 H44 L41 49 H23 Z"/></clipPath></defs>
-  <g clip-path="url(#g)">
-    <path d="M14 31 q1.75 -2 3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 V52 H14 Z" fill="#2f6f6b"/>
-    <path d="M14 38 H50 V52 H14 Z" fill="#34466e" fill-opacity="0.43"/>
-    <path d="M14 31 q1.75 -2 3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0" fill="none" stroke="#fffdf7" stroke-opacity="0.65" stroke-width="0.8"/>
+  <g fill="#8b7759"><path d="M12.6 29.4 l2 2.6 l-2 2.6 l-2 -2.6 Z"/><path d="M51.4 29.4 l2 2.6 l-2 2.6 l-2 -2.6 Z"/></g>
+  <path d="M33.2 11.6 a4.2 4.2 0 1 0 4.4 5.6 a3.3 3.3 0 1 1 -4.4 -5.6 Z" fill="#3d5a42"/>
+  <path d="M21.4 30.2 q2.65 -2.4 5.3 0 t5.3 0 t5.3 0 t5.3 0 L41.2 48.2 q0 2 -2 2 H24.8 q-2 0 -2 -2 Z" fill="#a0522d"/>
+  <path d="M21.4 30.2 q2.65 -2.4 5.3 0 t5.3 0 t5.3 0 t5.3 0" fill="none" stroke="#4a3f2f" stroke-width="0.9"/>
+  <path d="M20.5 21 H43.5 L41.4 48.2 q-0.15 2 -2.15 2 H24.75 q-2 0 -2.15 -2 Z" fill="none" stroke="#4a3f2f" stroke-width="1.4" stroke-linejoin="round"/>
+  <g stroke="#8b7759" stroke-width="0.9" stroke-linecap="round"><path d="M38.6 25 h2.6"/><path d="M38.2 35 h2.6"/><path d="M37.6 45 h2.6"/></g>
+  <g stroke="#f7f3e9" stroke-opacity="0.75" stroke-width="0.9" stroke-linecap="round" fill="none">
+    <path d="M25.5 36.5 q1.5 -1.2 3 0 q1.5 1.2 3 0"/><path d="M31 42 q1.5 -1.2 3 0 q1.5 1.2 3 0"/>
   </g>
-  <path d="M20 15 H44 L41 49 H23 Z" fill="none" stroke="#4a3f2f" stroke-width="1.4" stroke-linejoin="round"/>
-  <g stroke="#8b7759" stroke-width="0.8"><path d="M41.6 22 h-3"/><path d="M41.1 28 h-3"/><path d="M40.6 34 h-3"/><path d="M40.1 40 h-3"/></g>
 </svg>
