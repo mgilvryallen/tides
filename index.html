@@ -861,6 +861,7 @@
         }
 
         const lively = /[?&]swim\b/.test(location.search);   // for testing: everything comes by often
+        const onlyShape = (location.search.match(/[?&]swim=(\w+)/) || [])[1];   // for testing one shape, e.g. ?swim=seal
         const rand = (a, b) => a + Math.random() * (b - a);
         const swimmers = [];
         let nextSmall = Date.now() + (lively ? 2000 : rand(8000, 20000));
@@ -874,7 +875,9 @@
             const dir = Math.random() < 0.5 ? 1 : -1;
             if (big) {
                 if (!life.big.length) return;
-                const [name, shape, L0] = life.big[Math.floor(Math.random() * life.big.length)];
+                const pool = onlyShape ? Object.values(SEA_LIFE).flatMap(r => r.big).filter(b => b[1] === onlyShape) : life.big;
+                if (!pool.length) return;
+                const [name, shape, L0] = pool[Math.floor(Math.random() * pool.length)];
                 const L = L0 * Math.min(1.25, Math.max(0.8, W / 420));
                 const hgt = L * (shape === 'ray' || shape === 'manta' ? 0.35 : shape === 'otter' ? 0.2 : 0.3);
                 if (shape !== 'otter' && band < hgt + 50) return;
@@ -973,10 +976,22 @@
         function drawSeal(L, wag, sealion) {
             const h = L * 0.26;
             ctx.beginPath();
-            bodyPath(L, h);
-            ctx.moveTo(-L * 0.36, -h * 0.1); ctx.lineTo(-L * 0.53, -h * 0.4 + wag); ctx.lineTo(-L * 0.5, h * 0.35 + wag); ctx.lineTo(-L * 0.36, h * 0.1);
-            const fx = sealion ? -0.06 : 0.07, fy = sealion ? 1.1 : 0.65;
-            ctx.moveTo(L * 0.18, h * 0.28); ctx.lineTo(L * fx, h * fy - wag * 0.3); ctx.lineTo(L * 0.1, h * 0.32);
+            ctx.ellipse(-L * 0.02, 0, L * 0.32, h * 0.5, 0, 0, Math.PI * 2);                  // body
+            ctx.moveTo(L * 0.47, -h * 0.08);
+            ctx.ellipse(L * 0.34, -h * 0.1, L * 0.13, h * 0.36, 0, 0, Math.PI * 2);           // round head
+            ctx.moveTo(L * 0.53, -h * 0.02);
+            ctx.ellipse(L * 0.46, -h * 0.02, L * 0.07, h * 0.2, 0, 0, Math.PI * 2);           // muzzle
+            // Narrowing to the hips, then the hind flippers in a fan (drawn clockwise like the ellipses)
+            ctx.moveTo(-L * 0.2, h * 0.4);
+            ctx.quadraticCurveTo(-L * 0.32, h * 0.2, -L * 0.42, h * 0.1);
+            ctx.lineTo(-L * 0.56, h * 0.42 + wag);
+            ctx.lineTo(-L * 0.5, wag * 0.5);
+            ctx.lineTo(-L * 0.56, -h * 0.45 + wag);
+            ctx.lineTo(-L * 0.42, -h * 0.1);
+            ctx.quadraticCurveTo(-L * 0.32, -h * 0.2, -L * 0.2, -h * 0.4);
+            ctx.closePath();
+            const fx = sealion ? -0.04 : 0.08, fy = sealion ? 1.15 : 0.75;
+            ctx.moveTo(L * 0.2, h * 0.25); ctx.lineTo(L * fx, h * fy - wag * 0.3); ctx.lineTo(L * 0.12, h * 0.3);
             ctx.fill();
         }
 
