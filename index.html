@@ -868,6 +868,17 @@
         let nextBig = Date.now() + (lively ? 6000 : rand(70000, 160000));
         let lastSwim = 0;
 
+        // A depth away from whatever is already swimming, so they don't pile up
+        function freeDepth(lo, hi) {
+            let best = rand(lo, hi), score = -1;
+            for (let i = 0; i < 8; i++) {
+                const d = rand(lo, hi);
+                const gap = Math.min(1, ...swimmers.map(s => Math.abs(s.depth - d)));
+                if (gap > score) { score = gap; best = d; }
+            }
+            return best;
+        }
+
         const SMALL_SHAPE = { slim: [20, 0.22], deep: [16, 0.5], eel: [24, 0.1], idol: [17, 0.6] };
 
         function spawn(big, band) {
@@ -885,7 +896,7 @@
                 swimmers.push({
                     big: true, name, shape, L, hgt, dir,
                     x: dir > 0 ? -L : W + L,
-                    depth: shape === 'whale' || shape === 'humpback' ? rand(0.55, 0.8) : rand(0.2, 0.75),
+                    depth: shape === 'whale' || shape === 'humpback' ? freeDepth(0.55, 0.85) : freeDepth(0.2, 0.75),
                     speed: rand(20, 32) * slow * (shape === 'dolphin' || shape === 'orca' || shape === 'tuna' ? 1.6 : 1),
                     phase: rand(0, 6.28), members: [{ dx: 0, dy: 0, ph: 0 }]
                 });
@@ -901,7 +912,7 @@
                 swimmers.push({
                     big: false, name, shape: kind, L, hr, hgt: L * 3, dir,
                     x: dir > 0 ? -L : W + L,
-                    depth: rand(0.15, 0.85), speed: rand(28, 48), phase: rand(0, 6.28), members
+                    depth: freeDepth(0.15, 0.85), speed: rand(28, 48), phase: rand(0, 6.28), members
                 });
             }
         }
