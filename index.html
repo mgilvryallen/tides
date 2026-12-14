@@ -440,6 +440,7 @@
                 if (station !== state.station) return;
                 state.error = state.events.length ? 'offline' : (navigator.onLine === false ? 'offline' : 'nodata');
             }
+            updateWords(true);
 
             // Measured level, where the station has a gauge (many only have predictions)
             try {
