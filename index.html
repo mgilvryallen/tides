@@ -534,10 +534,12 @@
         function tidyName(name) {
             if (!name) return '';
             // Reference stations come in capitals: CRESCENT CITY -> Crescent City
+            // and some only partly: HUMBOLDT BAY (North Spit) -> Humboldt Bay (North Spit)
+            const cap = w => w.charAt(0) + w.slice(1).toLowerCase();
             if (name === name.toUpperCase()) {
-                return name.toLowerCase().replace(/(^|[\s(\-.,/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+                return name.replace(/[A-Z][A-Z']*/g, cap);
             }
-            return name;
+            return name.replace(/\b[A-Z]{3,}\b/g, cap);
         }
 
         function showStation() {
