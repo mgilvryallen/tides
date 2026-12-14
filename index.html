@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tide</title>
+    <meta name="description" content="Your screen fills with water to the tide right now at a coast station you pick, measured when the station has a gauge and predicted when it doesn't. Shows whether it's rising or falling and when the next high and low come. Tap the water to hide the words.">
+    <meta name="theme-color" content="#1b2432">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Tide">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.webmanifest">
+    <!-- A PNG too: Safari's tabs don't show an SVG icon, and would show another app's instead -->
+    <link rel="icon" href="icons/icon-192.png?v=1" type="image/png" sizes="192x192">
+    <link rel="icon" href="icons/icon.svg?v=1" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-180.png?v=1">
+    <style>
+        @font-face {
+            font-family: 'Rug Pull';
+            src: url('fonts/TAYRugPull.otf') format('opentype');
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'Lumios Typewriter';
+            src: url('fonts/LumiosTypewriter-Old.ttf') format('truetype');
+            font-display: swap;
+        }
+
+        :root {
+            --parchment: #f7f3e9;
+            --paper: #fffdf7;
+            --ink: #2c2416;
+            --heading: #4a3f2f;
+            --tan: #8b7759;
+            --light-tan: #c9bda5;
+            --muted: #6b5d4f;
+            --teal: #2f6f6b;
+            --woad: #3e5f8a;
+            --rust: #a0522d;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background: #1b2432;
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: 'Lumios Typewriter', Georgia, serif;
+            font-size: 17px;
+            line-height: 1.5;
+            color: var(--ink);
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: manipulation;
+        }
+
+        /* The words over the water: top left, out of the way */
+        #info {
+            position: fixed;
+            top: calc(18px + env(safe-area-inset-top));
+            left: calc(22px + env(safe-area-inset-left));
+            right: 22px;
+            pointer-events: none;
+            transition: opacity 0.8s ease, color 1.2s ease;
+            color: var(--ink);
+        }
+
+        #info.light {
+            color: var(--parchment);
+        }
+
+        #info.gone {
+            opacity: 0;
+        }
+
+        #info.gone #station {
+            pointer-events: none;
+        }
+
+        #station {
+            pointer-events: auto;
+            background: none;
+            border: none;
+            color: inherit;
+            font: inherit;
+            font-size: 16px;
+            letter-spacing: 0.04em;
+            opacity: 0.8;
+            padding: 4px 0;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        #station::after {
+            content: ' ▾';
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        #height {
+            font-family: 'Rug Pull', Georgia, serif;
+            font-size: 64px;
+            line-height: 1.05;
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        #height small {
+            font-size: 28px;
+            margin-left: 6px;
+        }
+
+        #trend, #source {
+            font-size: 15px;
+            opacity: 0.85;
+        }
+
+        #source {
+            font-size: 13px;
+            opacity: 0.6;
+            margin-top: 2px;
+        }
+
+        /* The station sheet */
+        #sheet {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 24, 32, 0.35);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        #panel {
+            background: var(--parchment);
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(139, 119, 89, 0.03) 2px, rgba(139, 119, 89, 0.03) 4px);
+            color: var(--ink);
+            width: 100%;
+            max-width: 480px;
+            max-height: 86vh;
+            border-radius: 18px 18px 0 0;
+            padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.25);
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        #panel h2 {
+            font-family: 'Rug Pull', Georgia, serif;
+            font-weight: normal;
+            font-size: 26px;
+            color: var(--heading);
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type=search] {
+            flex: 1;
+            font: inherit;
+            font-size: 17px;
+            padding: 9px 12px;
+            border: 1px solid var(--light-tan);
+            border-radius: 10px;
+            background: var(--paper);
+            color: var(--ink);
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        button.plain {
+            font: inherit;
+            font-size: 15px;
+            padding: 8px 12px;
+            border: 1px solid var(--light-tan);
+            border-radius: 10px;
+            background: var(--paper);
+            color: var(--heading);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        button.plain.on {
+            background: var(--heading);
+            color: var(--parchment);
+            border-color: var(--heading);
+        }
+
+        #close {
+            border: none;
+            background: none;
+            font-size: 15px;
+            font-family: 'Lumios Typewriter', Georgia, serif;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        #list {
+            list-style: none;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            flex: 1;
+            min-height: 120px;
+            border-top: 1px solid var(--light-tan);
+        }
+
+        #list li {
+            border-bottom: 1px solid rgba(201, 189, 165, 0.55);
+        }
+
+        #list button {
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            font: inherit;
+            color: var(--ink);
+            padding: 9px 2px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        #list button.current {
+            color: var(--teal);
+        }
+
+        #list .far {
+            color: var(--muted);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        #list .note {
+            color: var(--muted);
+            font-size: 15px;
+            padding: 12px 2px;
+        }
+
+        .settings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            align-items: center;
+            font-size: 15px;
+            color: var(--muted);
+        }
+
+        .settings label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .fine {
+            font-size: 13px;
+            color: var(--muted);
+            text-wrap: pretty;
+        }
+
+        .fine a {
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="sea" aria-label="Water at the current tide"></canvas>
+
+    <div id="info" aria-live="polite">
+        <button id="station" type="button" aria-label="Change station">Crescent City, CA</button>
+        <div id="height">&nbsp;</div>
+        <div id="trend">&nbsp;</div>
+        <div id="source"></div>
+    </div>
+
+    <div id="sheet" hidden>
+        <div id="panel" role="dialog" aria-label="Pick a tide station">
+            <h2>Tide station <button id="close" type="button">done</button></h2>
+            <div class="row">
+                <input id="search" type="search" placeholder="Search by place" autocomplete="off" autocorrect="off" spellcheck="false">
+                <button id="near" class="plain" type="button">near me</button>
+            </div>
+            <ul id="list"></ul>
+            <div class="settings">
+                <span class="row">
+                    <button class="plain" data-units="ft" type="button">feet</button>
+                    <button class="plain" data-units="m" type="button">meters</button>
+                </span>
+                <label><input id="awake" type="checkbox"> keep the screen on</label>
+            </div>
+            <p class="fine">Tides from NOAA. Heights are above mean lower low water, the usual zero on tide tables. Glass full is the highest tide this week, empty the lowest. Tap the water to hide the words.</p>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // ---------- Settings and storage ----------
+
+        const API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
+        const STATIONS_URL = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions';
+        const DEFAULT_STATION = { id: '9419750', name: 'Crescent City', state: 'CA', lat: 41.7456, lng: -124.1844 };
+
+        const store = {
+            get(key, fallback) {
+                try {
+                    const raw = localStorage.getItem('tide-' + key);
+                    return raw === null ? fallback : JSON.parse(raw);
+                } catch (e) {
+                    return fallback;
+                }
+            },
+            set(key, value) {
+                try {
+                    localStorage.setItem('tide-' + key, JSON.stringify(value));
+                } catch (e) { /* storage full or private mode: carry on without it */ }
+            }
+        };
+
+        const state = {
+            station: store.get('station', DEFAULT_STATION),
+            units: store.get('units', 'ft'),
+            quiet: store.get('quiet', false),
+            awake: store.get('awake', false),
+            events: [],      // high and low tides: { t: ms, v: feet, type: 'H' | 'L' }
+            obs: null,       // latest measured level: { t: ms, v: feet }
+            fetchedAt: 0,
+            error: ''
+        };
+
+        // A station in the address wins, so a link can be shared: #station=9419750
+        const hashId = (location.hash.match(/station=([A-Za-z0-9]+)/) || [])[1];
+        if (hashId && hashId !== state.station.id) {
+            state.station = { id: hashId, name: 'Station ' + hashId, state: '', lat: null, lng: null };
+        }
+
+        // ---------- NOAA ----------
+
+        function utcStamp(ms) {
+            const d = new Date(ms);
+            return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0');
+        }
+
+        function parseGmt(text) {
+            // "2026-12-14 04:30" in UTC
+            return Date.parse(text.replace(' ', 'T') + ':00Z');
+        }
+
+        async function getJSON(url, ms = 15000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try {
+                const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+                if (!response.ok) throw new Error('NOAA answered ' + response.status);
+                return await response.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function loadTides(station) {
+            // Highs and lows from yesterday to a week ahead: small, and enough to keep working offline
+            const params = new URLSearchParams({
+                product: 'predictions', application: 'tide_glass', begin_date: utcStamp(Date.now() - 86400000),
+                range: String(24 * 9), datum: 'MLLW', station: station.id, time_zone: 'gmt',
+                units: 'english', interval: 'hilo', format: 'json'
+            });
+            const json = await getJSON(API + '?' + params);
+            if (!json.predictions) throw new Error((json.error && json.error.message) || 'No predictions');
+            return json.predictions.map(p => ({ t: parseGmt(p.t), v: parseFloat(p.v), type: p.type })).filter(p => isFinite(p.t) && isFinite(p.v));
+        }
+
+        async function loadObs(station) {
+            const params = new URLSearchParams({
+                product: 'water_level', application: 'tide_glass', date: 'latest', datum: 'MLLW',
+                station: station.id, time_zone: 'gmt', units: 'english', format: 'json'
+            });
+            const json = await getJSON(API + '?' + params);
+            if (!json.data || !json.data.length) return { obs: null, meta: json.metadata || null };
+            const last = json.data[json.data.length - 1];
+            const v = parseFloat(last.v);
+            return { obs: isFinite(v) ? { t: parseGmt(last.t), v } : null, meta: json.metadata || null };
+        }
+
+        async function refresh(force = false) {
+            const station = state.station;
+            const cached = store.get('data-' + station.id, null);
+            if (cached && !state.events.length) {
+                state.events = cached.events;
+                state.obs = cached.obs;
+                state.fetchedAt = cached.fetchedAt;
+            }
+
+            const lastEvent = state.events.length ? state.events[state.events.length - 1].t : 0;
+            const needTides = force || !state.events.length || Date.now() - state.fetchedAt > 12 * 3600000 || lastEvent < Date.now() + 2 * 86400000;
+
+            try {
+                if (needTides) {
+                    const events = await loadTides(station);
+                    if (station !== state.station) return;
+                    state.events = events;
+                    state.fetchedAt = Date.now();
+                }
+                state.error = '';
+            } catch (e) {
+                if (station !== state.station) return;
+                state.error = state.events.length ? 'offline' : (navigator.onLine === false ? 'offline' : 'nodata');
+            }
+
+            // Measured level, where the station has a gauge (many only have predictions)
+            try {
+                const { obs, meta } = await loadObs(station);
+                if (station !== state.station) return;
+                state.obs = obs;
+                if (meta && station.lat === null) {
+                    station.lat = parseFloat(meta.lat);
+                    station.lng = parseFloat(meta.lon);
+                    if (station.name.startsWith('Station ')) station.name = tidyName(meta.name);
+                    store.set('station', station);
+                    showStation();
+                }
+            } catch (e) { /* no gauge here, or offline: predictions carry on */ }
+
+            if (station.lat === null) resolveStation(station);
+            store.set('data-' + station.id, { events: state.events, obs: state.obs, fetchedAt: state.fetchedAt });
+            updateWords(true);
+        }
+
+        // ---------- The tide right now ----------
+
+        // Between a high and a low the water follows half a cosine: slow at the turn, fastest midway
+        function predicted(t) {
+            const ev = state.events;
+            for (let i = 0; i < ev.length - 1; i++) {
+                if (t >= ev[i].t && t < ev[i + 1].t) {
+                    const a = ev[i], b = ev[i + 1];
+                    const p = (t - a.t) / (b.t - a.t);
+                    return a.v + (b.v - a.v) * (1 - Math.cos(Math.PI * p)) / 2;
+                }
+            }
+            return null;
+        }
+
+        function now() {
+            const t = Date.now();
+            const pred = predicted(t);
+            if (pred === null) return null;
+            // A fresh gauge reading wins. Carry its difference from the prediction forward, so the
+            // water keeps moving smoothly between readings (and shows a surge or a wind setup)
+            if (state.obs && t - state.obs.t < 40 * 60000 && t - state.obs.t > -10 * 60000) {
+                const then = predicted(state.obs.t);
+                if (then !== null) return { v: pred + (state.obs.v - then), measured: true, age: t - state.obs.t };
+            }
+            return { v: pred, measured: false };
+        }
+
+        function nextTurns(t) {
+            const ev = state.events;
+            const next = ev.find(e => e.t > t);
+            const after = next ? ev[ev.indexOf(next) + 1] : null;
+            return { next, after };
+        }
+
+        function range() {
+            const near = state.events.filter(e => Math.abs(e.t - Date.now()) < 4.5 * 86400000);
+            const vals = (near.length ? near : state.events).map(e => e.v);
+            const lo = Math.min(...vals), hi = Math.max(...vals);
+            return hi - lo > 0.2 ? { lo, hi } : { lo: lo - 1, hi: hi + 1 };
+        }
+
+        // How full the glass is: lowest tide this week sits low, highest sits high
+        function fillFor(v) {
+            const { lo, hi } = range();
+            return Math.max(0.03, Math.min(0.97, 0.12 + 0.74 * (v - lo) / (hi - lo)));
+        }
+
+        // ---------- Words ----------
+
+        const el = id => document.getElementById(id);
+
+        function fmtHeight(ft, digits = 1) {
+            const v = state.units === 'm' ? ft * 0.3048 : ft;
+            const shown = v.toFixed(state.units === 'm' ? 2 : digits);
+            return (shown === '-0.0' || shown === '-0.00' ? shown.slice(1) : shown);
+        }
+
+        function fmtTime(ms) {
+            return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?([AP])M/i, (m, x) => x.toLowerCase() + 'm');
+        }
+
+        function fmtWhen(ms) {
+            const d = new Date(ms), today = new Date();
+            const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+            if (d.toDateString() === today.toDateString()) return fmtTime(ms);
+            if (d.toDateString() === tomorrow.toDateString()) return fmtTime(ms) + ' tomorrow';
+            return d.toLocaleDateString([], { weekday: 'short' }) + ' ' + fmtTime(ms);
+        }
+
+        function tidyName(name) {
+            if (!name) return '';
+            // Reference stations come in capitals: CRESCENT CITY -> Crescent City
+            if (name === name.toUpperCase()) {
+                return name.toLowerCase().replace(/(^|[\s(\-.,/])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+            }
+            return name;
+        }
+
+        function showStation() {
+            const s = state.station;
+            el('station').textContent = s.name + (s.state ? ', ' + s.state : '');
+            history.replaceState(null, '', '#station=' + s.id);
+        }
+
+        let lastWords = '';
+        function updateWords(force) {
+            const t = Date.now();
+            const cur = state.events.length ? now() : null;
+            let height = '&nbsp;', trend = '&nbsp;', source = '';
+
+            if (cur) {
+                height = fmtHeight(cur.v) + '<small>' + state.units + '</small>';
+                const { next } = nextTurns(t);
+                if (next) {
+                    const word = next.type === 'H' ? 'rising' : 'falling';
+                    const arrow = next.type === 'H' ? '↑' : '↓';
+                    trend = arrow + ' ' + word + ' · ' + (next.type === 'H' ? 'high' : 'low') + ' ' + fmtWhen(next.t) + ', ' + fmtHeight(next.v) + ' ' + state.units;
+                }
+                if (cur.measured) {
+                    const mins = Math.max(0, Math.round(cur.age / 60000));
+                    source = 'measured ' + (mins < 2 ? 'just now' : mins + ' min ago') + (state.error === 'offline' ? ' · offline' : '');
+                } else {
+                    source = 'predicted' + (state.error === 'offline' ? ' · offline' : '');
+                }
+            } else if (state.error === 'nodata') {
+                trend = 'NOAA has no tides for this station right now.';
+            } else if (state.error === 'offline') {
+                trend = 'Offline. The tides come back with a connection.';
+            } else {
+                trend = 'reading the tide…';
+            }
+
+            const words = height + '|' + trend + '|' + source;
+            if (!force && words === lastWords) return;
+            lastWords = words;
+            el('height').innerHTML = height;
+            el('trend').innerHTML = trend;
+            el('source').textContent = source;
+        }
+
+        // ---------- The sun, for the color of the sky ----------
+
+        function sunAltitude(ms, lat, lng) {
+            const rad = Math.PI / 180;
+            const d = ms / 86400000 - 10957.5;  // days since J2000
+            const g = (357.529 + 0.98560028 * d) * rad;
+            const q = 280.459 + 0.98564736 * d;
+            const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad;
+            const e = (23.439 - 0.00000036 * d) * rad;
+            const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+            const dec = Math.asin(Math.sin(e) * Math.sin(L));
+            const gmst = (18.697374558 + 24.06570982441908 * d) % 24;
+            const ha = (gmst * 15 + lng) * rad - ra;
+            return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
+        }
+
+        // ---------- Drawing ----------
+
+        const canvas = el('sea');
+        const ctx = canvas.getContext('2d');
+        let W = 0, H = 0, dpr = 1;
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = Math.round(W * dpr);
+            canvas.height = Math.round(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+        const mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+        const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+        const smooth = (lo, hi, x) => { const k = Math.max(0, Math.min(1, (x - lo) / (hi - lo))); return k * k * (3 - 2 * k); };
+
+        const C = {
+            skyTopDay: hex('#e6dcc6'), skyLowDay: hex('#f7f3e9'),
+            skyTopNight: hex('#121826'), skyLowNight: hex('#26304a'),
+            dusk: hex('#e3ae78'),
+            seaTopDay: hex('#4d8783'), seaDeepDay: hex('#2b4566'),
+            seaTopNight: hex('#22465a'), seaDeepNight: hex('#0a1119'),
+            foamDay: hex('#fffdf7'), foamNight: hex('#a9c3cc')
+        };
+
+        // Stars that stay put from one night to the next
+        const stars = Array.from({ length: 90 }, (_, i) => {
+            const r = n => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
+            return { x: r(1), y: r(2), s: 0.4 + r(3) * 1.1, p: r(4) * 6.28 };
+        });
+
+        let shown = 0;        // fill on screen, eased toward the tide
+        let started = 0;
+        let lastSun = { at: 0, alt: 10 };
+        let textLight = null;
+
+        function frame(ms) {
+            if (!started) started = ms;
+            const motion = calm.matches ? 0.25 : 1;
+            const time = ms / 1000 * motion;
+            const t = Date.now();
+
+            // Sun, once a minute
+            const st = state.station;
+            if (t - lastSun.at > 60000 && st.lat !== null && isFinite(st.lat)) {
+                lastSun = { at: t, alt: sunAltitude(t, st.lat, st.lng) };
+            }
+            const day = smooth(-9, 5, lastSun.alt);
+            const dusk = Math.exp(-Math.pow((lastSun.alt + 2) / 6, 2)) * 0.55;
+
+            const cur = state.events.length ? now() : null;
+            const target = cur ? fillFor(cur.v) : 0.06;
+            // The first fill pours in; after that the water only drifts as the tide does
+            shown += (target - shown) * (shown < 0.01 ? 0.02 : 0.03);
+
+            const swell = Math.sin(time * 0.33) * 3 + Math.sin(time * 0.13) * 2;
+            const base = H * (1 - shown) + swell;
+
+            // Sky
+            const skyTop = mix(C.skyTopNight, C.skyTopDay, day);
+            let skyLow = mix(C.skyLowNight, C.skyLowDay, day);
+            skyLow = mix(skyLow, C.dusk, dusk);
+            const sky = ctx.createLinearGradient(0, 0, 0, Math.max(base, 1));
+            sky.addColorStop(0, rgb(skyTop));
+            sky.addColorStop(1, rgb(skyLow));
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+
+            // Stars, faint, only in the dark
+            if (day < 0.5) {
+                const a = (1 - day * 2) * 0.8;
+                ctx.fillStyle = '#f7f3e9';
+                for (const s of stars) {
+                    const y = s.y * H * 0.8;
+                    if (y > base - 20) continue;
+                    ctx.globalAlpha = a * (0.35 + 0.35 * Math.sin(time * 0.6 + s.p));
+                    ctx.fillRect(s.x * W, y, s.s, s.s);
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            // Water, three layers of waves, the far ones paler
+            const seaTop = mix(mix(C.seaTopNight, C.seaTopDay, day), C.dusk, dusk * 0.35);
+            const seaDeep = mix(C.seaDeepNight, C.seaDeepDay, day);
+            const foam = mix(C.foamNight, C.foamDay, day);
+            const amp = Math.min(14, Math.max(6, H * 0.011));
+
+            const surface = (x, k) => base - k * 7
+                + amp * (0.55 * Math.sin(x * 0.011 + time * (0.55 - k * 0.1) + k * 1.7)
+                    + 0.30 * Math.sin(x * 0.023 - time * (0.8 + k * 0.15) + k * 3.1)
+                    + 0.15 * Math.sin(x * 0.052 + time * 1.3 + k));
+
+            for (let k = 2; k >= 0; k--) {
+                ctx.beginPath();
+                ctx.moveTo(0, H);
+                for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, surface(x, k));
+                ctx.lineTo(W, H);
+                ctx.closePath();
+                if (k === 0) {
+                    const g = ctx.createLinearGradient(0, base - amp, 0, H);
+                    g.addColorStop(0, rgb(seaTop));
+                    g.addColorStop(1, rgb(seaDeep));
+                    ctx.fillStyle = g;
+                } else {
+                    ctx.fillStyle = rgb(mix(seaTop, skyLow, 0.35 + k * 0.15), 0.55 - k * 0.12);
+                }
+                ctx.fill();
+            }
+
+            // A thin light line on the near wave
+            ctx.beginPath();
+            for (let x = 0; x <= W + 8; x += 8) {
+                const y = surface(x, 0);
+                x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = rgb(foam, 0.45);
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Glints drifting under the surface
+            ctx.fillStyle = rgb(foam, 0.10 + 0.08 * day);
+            for (let i = 0; i < 14; i++) {
+                const depth = ((i * 0.37) % 1) * 0.5 + 0.04;
+                const y = base + depth * (H - base) + 6;
+                const len = 18 + (i * 13) % 40;
+                const x = ((i * 0.618 * W + time * (6 + (i % 4) * 3)) % (W + len)) - len;
+                ctx.fillRect(x, y + Math.sin(time * 0.7 + i) * 2, len, 1);
+            }
+
+            // Next high and low, two short dashes at the right edge
+            if (!state.quiet && cur) {
+                const { next, after } = nextTurns(t);
+                ctx.font = '12px "Lumios Typewriter", Georgia, serif';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                for (const turn of [next, after]) {
+                    if (!turn) continue;
+                    const y = H * (1 - fillFor(turn.v));
+                    const under = y > base;
+                    const ink = under ? rgb(foam, 0.75) : (day > 0.5 ? 'rgba(44,36,22,0.6)' : 'rgba(247,243,233,0.6)');
+                    ctx.strokeStyle = ink;
+                    ctx.fillStyle = ink;
+                    ctx.setLineDash([3, 4]);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(W - 14, y);
+                    ctx.lineTo(W - 46, y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillText((turn.type === 'H' ? 'high ' : 'low ') + fmtTime(turn.t), W - 52, y);
+                }
+            }
+
+            // Words go light at night, and when the water rises past them
+            const info = el('info');
+            const infoBottom = info.getBoundingClientRect().bottom;
+            const light = day < 0.45 || base < infoBottom + 4;
+            if (light !== textLight) {
+                textLight = light;
+                info.classList.toggle('light', light);
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        // ---------- Station picker ----------
+
+        let stationList = store.get('stations', null);
+
+        async function getStations() {
+            if (stationList && Date.now() - stationList.at < 30 * 86400000) return stationList.list;
+            const json = await getJSON(STATIONS_URL, 30000);
+            const list = (json.stations || []).map(s => [s.id, tidyName(s.name), s.state || '', +s.lat, +s.lng]);
+            stationList = { at: Date.now(), list };
+            store.set('stations', stationList);
+            return list;
+        }
+
+        async function resolveStation(station) {
+            try {
+                const list = await getStations();
+                const hit = list.find(s => s[0] === station.id);
+                if (hit && station === state.station) {
+                    Object.assign(station, { name: hit[1], state: hit[2], lat: hit[3], lng: hit[4] });
+                    store.set('station', station);
+                    showStation();
+                }
+            } catch (e) { /* the number stays as the name */ }
+        }
+
+        function miles(aLat, aLng, bLat, bLng) {
+            const rad = Math.PI / 180;
+            const dLat = (bLat - aLat) * rad, dLng = (bLng - aLng) * rad;
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLng / 2) ** 2;
+            return 3958.8 * 2 * Math.asin(Math.sqrt(h));
+        }
+
+        let from = null; // where "near" is measured from: the current station, or you
+        async function renderList() {
+            const list = el('list');
+            let stations;
+            try {
+                stations = await getStations();
+            } catch (e) {
+                list.innerHTML = '<li class="note">The station list needs a connection.</li>';
+                return;
+            }
+            const q = el('search').value.trim().toLowerCase();
+            const ref = from || (state.station.lat !== null ? { lat: state.station.lat, lng: state.station.lng } : { lat: DEFAULT_STATION.lat, lng: DEFAULT_STATION.lng });
+            let rows = stations.map(s => ({ s, d: miles(ref.lat, ref.lng, s[3], s[4]) }));
+            if (q) {
+                rows = rows.filter(r => (r.s[1] + ' ' + r.s[2] + ' ' + r.s[0]).toLowerCase().includes(q));
+            }
+            rows.sort((a, b) => a.d - b.d);
+            rows = rows.slice(0, 60);
+            list.innerHTML = '';
+            if (!rows.length) {
+                list.innerHTML = '<li class="note">No station by that name.</li>';
+                return;
+            }
+            for (const { s, d } of rows) {
+                const li = document.createElement('li');
+                const b = document.createElement('button');
+                b.type = 'button';
+                if (s[0] === state.station.id) b.className = 'current';
+                const name = document.createElement('span');
+                name.textContent = s[1] + (s[2] ? ', ' + s[2] : '');
+                const far = document.createElement('span');
+                far.className = 'far';
+                far.textContent = d < 0.5 ? 'here' : Math.round(d) + ' mi';
+                b.append(name, far);
+                b.addEventListener('click', () => pick({ id: s[0], name: s[1], state: s[2], lat: s[3], lng: s[4] }));
+                li.append(b);
+                list.append(li);
+            }
+        }
+
+        function pick(station) {
+            state.station = station;
+            state.events = [];
+            state.obs = null;
+            state.fetchedAt = 0;
+            state.error = '';
+            lastSun.at = 0;
+            store.set('station', station);
+            showStation();
+            closeSheet();
+            updateWords(true);
+            refresh(true);
+        }
+
+        function openSheet() {
+            el('sheet').hidden = false;
+            from = null;
+            el('search').value = '';
+            el('list').innerHTML = '<li class="note">Loading stations…</li>';
+            renderList();
+            for (const b of document.querySelectorAll('[data-units]')) b.classList.toggle('on', b.dataset.units === state.units);
+            el('awake').checked = state.awake;
+        }
+
+        function closeSheet() {
+            el('sheet').hidden = true;
+        }
+
+        el('station').addEventListener('click', e => {
+            e.stopPropagation();
+            openSheet();
+        });
+        el('close').addEventListener('click', closeSheet);
+        el('sheet').addEventListener('click', e => {
+            if (e.target === el('sheet')) closeSheet();
+        });
+        el('search').addEventListener('input', () => renderList());
+        el('near').addEventListener('click', () => {
+            if (!navigator.geolocation) return;
+            el('near').textContent = 'finding…';
+            navigator.geolocation.getCurrentPosition(pos => {
+                from = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                el('search').value = '';
+                el('near').textContent = 'near me';
+                renderList();
+            }, () => {
+                el('near').textContent = 'near me';
+            }, { maximumAge: 600000, timeout: 15000 });
+        });
+        for (const b of document.querySelectorAll('[data-units]')) {
+            b.addEventListener('click', () => {
+                state.units = b.dataset.units;
+                store.set('units', state.units);
+                for (const o of document.querySelectorAll('[data-units]')) o.classList.toggle('on', o === b);
+                updateWords(true);
+            });
+        }
+
+        // ---------- Quiet and awake ----------
+
+        function applyQuiet() {
+            el('info').classList.toggle('gone', state.quiet);
+        }
+
+        canvas.addEventListener('click', () => {
+            state.quiet = !state.quiet;
+            store.set('quiet', state.quiet);
+            applyQuiet();
+        });
+
+        let wakeLock = null;
+        async function keepAwake() {
+            if (!state.awake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+            try {
+                wakeLock = await navigator.wakeLock.request('screen');
+            } catch (e) { /* not allowed right now */ }
+        }
+        el('awake').addEventListener('change', () => {
+            state.awake = el('awake').checked;
+            store.set('awake', state.awake);
+            if (state.awake) keepAwake();
+            else if (wakeLock) { wakeLock.release(); wakeLock = null; }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                keepAwake();
+                refresh();
+            }
+        });
+
+        // ---------- Start ----------
+
+        showStation();
+        applyQuiet();
+        updateWords(true);
+        refresh();
+        setInterval(() => updateWords(), 20000);
+        setInterval(() => refresh(), 6 * 60000);
+        keepAwake();
+        requestAnimationFrame(frame);
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>

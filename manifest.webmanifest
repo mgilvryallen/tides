@@ -1,0 +1,15 @@
+{
+  "name": "Tide",
+  "short_name": "Tide",
+  "description": "Your screen fills with water to the tide right now at a coast station you pick, measured when the station has a gauge and predicted when it doesn't. Shows whether it's rising or falling and when the next high and low come. Tap the water to hide the words.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b2432",
+  "theme_color": "#1b2432",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#f7f3e9"/>
+  <rect x="4" y="4" width="56" height="56" rx="11" fill="none" stroke="#4a3f2f" stroke-width="1.6"/>
+  <rect x="7.5" y="7.5" width="49" height="49" rx="8" fill="none" stroke="#8b7759" stroke-width="0.9"/>
+  <g fill="#3d5a42"><circle cx="12.6" cy="12.6" r="1.4"/><circle cx="51.4" cy="12.6" r="1.4"/><circle cx="12.6" cy="51.4" r="1.4"/><circle cx="51.4" cy="51.4" r="1.4"/></g>
+  <defs><clipPath id="g"><path d="M20 15 H44 L41 49 H23 Z"/></clipPath></defs>
+  <g clip-path="url(#g)">
+    <path d="M14 31 q1.75 -2 3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 V52 H14 Z" fill="#2f6f6b"/>
+    <path d="M14 38 H50 V52 H14 Z" fill="#34466e" fill-opacity="0.43"/>
+    <path d="M14 31 q1.75 -2 3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0" fill="none" stroke="#fffdf7" stroke-opacity="0.65" stroke-width="0.8"/>
+  </g>
+  <path d="M20 15 H44 L41 49 H23 Z" fill="none" stroke="#4a3f2f" stroke-width="1.4" stroke-linejoin="round"/>
+  <g stroke="#8b7759" stroke-width="0.8"><path d="M41.6 22 h-3"/><path d="M41.1 28 h-3"/><path d="M40.6 34 h-3"/><path d="M40.1 40 h-3"/></g>
+</svg>
