@@ -722,7 +722,6 @@
                     ctx.restore();
                 }
             }
-            seaLife(t, time, base, surface, day, seaDeep, foam, false);
 
             // A thin light line on the near wave
             ctx.beginPath();
@@ -733,6 +732,7 @@
             ctx.strokeStyle = rgb(foam, 0.45);
             ctx.lineWidth = 1.2;
             ctx.stroke();
+            seaLife(t, time, base, surface, day, seaDeep, foam, false);   // otters, floating on top
 
             // Glints drifting under the surface
             ctx.fillStyle = rgb(foam, 0.10 + 0.08 * day);
@@ -1138,7 +1138,7 @@
                         ctx.font = '11px "Lumios Typewriter", Georgia, serif';
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'top';
-                        ctx.fillStyle = rgb(s.shape === 'otter' && day > 0.5 ? [44, 36, 22] : foam, 0.55 * fade);
+                        ctx.fillStyle = rgb(foam, 0.55 * fade);
                         const ty = Math.min(H - 16, s.y + (s.shape === 'otter' ? s.L * 0.22 : s.big ? s.hgt * 0.75 : s.L * 2.2));
                         ctx.fillText(s.name, s.x - s.dir * (s.big ? 0 : s.L * 1.5), ty);
                     }
