@@ -1018,7 +1018,7 @@
         }
 
         function drawRay(L, flap, wag, manta) {
-            const up = L * 0.2 * (1 + flap * 0.5), down = L * 0.13 * (1 - flap * 0.5);
+            const up = L * 0.27 * (1 + flap * 0.4), down = L * 0.17 * (1 - flap * 0.4);
             ctx.beginPath();
             ctx.moveTo(L * 0.3, 0);
             if (manta) { ctx.lineTo(L * 0.4, -L * 0.04); ctx.lineTo(L * 0.32, L * 0.01); }
